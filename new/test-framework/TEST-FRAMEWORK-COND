@@ -1,0 +1,136 @@
+(DEFINE-FILE-INFO :PACKAGE (DEFPACKAGE "UNIT-TEST" (:USE "LISP" "XCL") (:NICKNAMES "UTEST") (:EXPORT 
+"DEFTEST" "RUN-TEST" "RUN-ALL-TESTS")) :READTABLE "XCL" :BASE 10)
+
+(IL:FILECREATED " 9-Dec-2026 16:44:07" IL:|{DSK}<home>johanns>il>TEST-FRAMEWORK.;13| 5298   
+
+      :EDIT-BY "johanns"
+
+      :CHANGES-TO (IL:FUNCTIONS CHECK-RESULT RUN-ALL-TESTS RUN-TEST)
+
+      :PREVIOUS-DATE " 4-Dec-2026 19:28:59" IL:|{DSK}<home>johanns>il>TEST-FRAMEWORK.;12|)
+
+
+(IL:PRETTYCOMPRINT IL:TEST-FRAMEWORKCOMS)
+
+(IL:RPAQQ IL:TEST-FRAMEWORKCOMS ((FILE-ENVIRONMENTS IL:TEST-FRAMEWORK)
+                                 (IL:VARIABLES *TESTS*)
+                                 (IL:FUNCTIONS ADD-TEST ALIST-GET ALIST-REMOVE CHECK-RESULT DEFTEST 
+                                        RUN-ALL-TESTS RUN-TEST TEST-KEY UNDEFINE-TEST)
+                                 (IL:DEFINE-TYPES UTEST)))
+
+(DEFINE-FILE-ENVIRONMENT IL:TEST-FRAMEWORK :PACKAGE (DEFPACKAGE "UNIT-TEST" (:USE "LISP" "XCL")
+                                                           (:NICKNAMES "UTEST")
+                                                           (:EXPORT "DEFTEST" "RUN-TEST" 
+                                                                  "RUN-ALL-TESTS"))
+   :READTABLE "xcl")
+
+(DEFVAR *TESTS* NIL)
+
+(DEFUN ADD-TEST (NAME EXPR EXPECTED)
+   (LET ((KEY (TEST-KEY NAME)))
+        (SETQ *TESTS* (ACONS KEY (LIST EXPR EXPECTED)
+                             (ALIST-REMOVE KEY *TESTS*)))
+        KEY))
+
+(DEFUN ALIST-GET (ALIST KEY)
+   (COND
+      ((NULL ALIST)
+       NIL)
+      ((STRING-EQUAL KEY (CAAR ALIST))
+       (CDAR ALIST))
+      (T (ALIST-GET (CDR ALIST)
+                KEY))))
+
+(DEFUN ALIST-REMOVE (KEY ALIST)
+   (COND
+      ((NULL ALIST)
+       NIL)
+      ((STRING-EQUAL KEY (CAAR ALIST))
+       (CDR ALIST))
+      (T (CONS (CAR ALIST)
+               (ALIST-REMOVE KEY (CDR ALIST))))))
+
+(DEFUN CHECK-RESULT (EXPECTED GOT CAUGHT)
+   (COND
+      ((AND (CONSP EXPECTED)
+            (EQ (FIRST EXPECTED)
+                :ERROR))
+       (AND CAUGHT (TYPEP CAUGHT (SECOND EXPECTED))))
+      ((AND (CONSP EXPECTED)
+            (EQ (FIRST EXPECTED)
+                :NO-ERROR))
+       (NULL CAUGHT))
+      ((AND (CONSP EXPECTED)
+            (EQ (FIRST EXPECTED)
+                :NOT-ERROR))
+       (NOT (AND CAUGHT (TYPEP CAUGHT (SECOND EXPECTED)))))
+      (CAUGHT NIL)
+      (T (EQUAL GOT EXPECTED))))
+
+(DEFDEFINER (DEFTEST (:PROTOTYPE (LAMBDA (NAME)
+                                        (AND (SYMBOLP NAME)
+                                             `(DEFTEST ,NAME (YOUR-EXPRESSION)
+                                                             YOUR-EXPECTED-VALUE))))) UTEST (NAME
+                                                                                             EXPR 
+                                                                                             EXPECTED
+                                                                                             )
+   `(PROGN (ADD-TEST ',NAME ',EXPR ',EXPECTED)
+           ',NAME))
+
+(DEFUN RUN-ALL-TESTS ()                           (IL:* IL:\; "Edited  9-Dec-2026 16:39 by johanns")
+   (LET ((PASSED 0)
+         (FAILED 0))
+        (DOLIST (PAIR (REVERSE *TESTS*))
+            (LET* ((RESULT (RUN-TEST (CAR PAIR)))
+                   (NAME (FIRST RESULT))
+                   (PASS (SECOND RESULT))
+                   (NOTE (THIRD RESULT)))
+                  (COND
+                     (PASS (SETQ PASSED (+ PASSED 1))
+                           (FORMAT T "~&pass ~A~%" NAME))
+                     (T (SETQ FAILED (+ FAILED 1))
+                        (FORMAT T "~&FAIL ~A: ~A~%" NAME NOTE)))))
+        (FORMAT T "~&~D passed,  ~D failed~%" PASSED FAILED)
+        (LIST PASSED FAILED)))
+
+(DEFUN RUN-TEST (NAME)                            (IL:* IL:\; "Edited  9-Dec-2026 16:32 by johanns")
+   (LET ((KEY (TEST-KEY NAME))
+         (TEST (ALIST-GET *TESTS* (TEST-KEY NAME))))
+        (COND
+           ((NULL TEST)
+            (LIST KEY NIL "No such test."))
+           (T (LET ((EXPR (CAR TEST))
+                    (EXPECTED (CAR (CDR TEST))))
+                   (LET ((RESULT (HANDLER-CASE (LIST (EVAL EXPR))
+                                        (ERROR (C)
+                                               C))))
+                        (COND
+                           ((TYPEP RESULT 'CONDITION)
+                            (LIST KEY (CHECK-RESULT EXPECTED NIL RESULT)
+                                  (FORMAT NIL "Signalled ~S: ~A; Expected ~S" (TYPE-OF RESULT)
+                                         (PRINC-TO-STRING RESULT)
+                                         EXPECTED)))
+                           (T (LET ((GOT (CAR RESULT)))
+                                   (LIST KEY (CHECK-RESULT EXPECTED GOT NIL)
+                                         (FORMAT NIL "Returned ~S; Expected ~S" GOT EXPECTED)))))))))
+        ))
+
+(DEFUN TEST-KEY (NAME)
+   (COND
+      ((SYMBOLP NAME)
+       (SYMBOL-NAME NAME))
+      (T NAME)))
+
+(DEFUN UNDEFINE-TEST (NAME)
+   (SETQ *TESTS* (ALIST-REMOVE (TEST-KEY NAME)
+                        *TESTS*))
+   NAME)
+
+(DEF-DEFINE-TYPE UTEST "Unit tests"
+   :UNDEFINER UNDEFINE-TEST)
+(IL:DECLARE\: IL:DONTCOPY
+  (IL:FILEMAP (NIL (1282 1488 (ADD-TEST 1282 . 1488)) (1490 1683 (ALIST-GET 1490 . 1683)) (1685 1901 (
+ALIST-REMOVE 1685 . 1901)) (1903 2413 (CHECK-RESULT 1903 . 2413)) (3072 3791 (RUN-ALL-TESTS 3072 . 
+3791)) (3793 4965 (RUN-TEST 3793 . 4965)) (4967 5068 (TEST-KEY 4967 . 5068)) (5070 5199 (UNDEFINE-TEST
+ 5070 . 5199)))))
+IL:STOP

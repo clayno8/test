@@ -1,0 +1,78 @@
+(DEFINE-FILE-INFO :PACKAGE "UNIT-TEST" :READTABLE "XCL" :BASE 10)
+
+(IL:FILECREATED " 9-Dec-2026 16:53:36" IL:|{DSK}<home>johanns>il>TEST-EXAMPLES.;9| 2487   
+
+      :EDIT-BY "johanns"
+
+      :CHANGES-TO (UTEST READ-TOO-FAR WRONG-TYPE SHOULD-FAIL DIVIDE-BY-ONE 
+                         CLOSED-STREAM-NOT-DIVIDE-ZERO CLOSED-STREAM DIVIDE-BY-ZERO)
+                  (IL:VARS IL:TEST-EXAMPLESCOMS)
+
+      :PREVIOUS-DATE "26-Nov-2026 14:06:34" IL:|{DSK}<home>johanns>il>TEST-EXAMPLES.;7|)
+
+
+(IL:PRETTYCOMPRINT IL:TEST-EXAMPLESCOMS)
+
+(IL:RPAQQ IL:TEST-EXAMPLESCOMS ((FILE-ENVIRONMENTS IL:TEST-EXAMPLES)
+                                (IL:FILES IL:TEST-FRAMEWORK)
+                                (IL:FUNCTIONS DIVIDE FACTORIAL)
+                                (UTEST 10DIVIDE2 ADD CLOSED-STREAM CLOSED-STREAM-NOT-DIVIDE-ZERO 
+                                       DIVIDE-BY-ONE DIVIDE-BY-ZERO FACTORIAL-OF-10 MULTIPLY 
+                                       READ-TOO-FAR SHOULD-FAIL SQUARE-OF-4 WRONG-TYPE)))
+
+(DEFINE-FILE-ENVIRONMENT IL:TEST-EXAMPLES :PACKAGE "UNIT-TEST"
+   :READTABLE "xcl")
+
+(IL:FILESLOAD IL:TEST-FRAMEWORK)
+
+(DEFUN DIVIDE (A B)
+   (/ A B))
+
+(DEFUN FACTORIAL (N)
+   (COND
+      ((<= N 1)
+       1)
+      (T (* N (FACTORIAL (- N 1))))))
+
+(DEFTEST 10DIVIDE2 (DIVIDE 10 2)
+                   5)
+
+(DEFTEST ADD (+ 1 2)
+             3)
+
+(DEFTEST CLOSED-STREAM (LET ((S (MAKE-STRING-OUTPUT-STREAM)))
+                            (CLOSE S)
+                            (WRITE-STRING "hi" S))
+                       (:ERROR STREAM-NOT-OPEN))
+
+(DEFTEST CLOSED-STREAM-NOT-DIVIDE-ZERO (LET ((S (MAKE-STRING-OUTPUT-STREAM)))
+                                            (CLOSE S)
+                                            (WRITE-STRING "hi" S))
+                                       (:NOT-ERROR DIVISION-BY-ZERO))
+
+(DEFTEST DIVIDE-BY-ONE (/ 1 1)
+                       (:NO-ERROR))
+
+(DEFTEST DIVIDE-BY-ZERO (/ 1 0)
+                        (:ERROR DIVISION-BY-ZERO))
+
+(DEFTEST FACTORIAL-OF-10 (FACTORIAL 10)
+                         3628800)
+
+(DEFTEST MULTIPLY (* 2 3)
+                  6)
+
+(DEFTEST READ-TOO-FAR (READ (MAKE-STRING-INPUT-STREAM ""))
+                      (:ERROR END-OF-FILE))
+
+(DEFTEST SHOULD-FAIL (+ 1 1)
+                     3)
+
+(DEFTEST SQUARE-OF-4 (* 4 4)
+                     16)
+
+(DEFTEST WRONG-TYPE (+ 1 "A")
+                    (:ERROR TYPE-ERROR))
+(IL:DECLARE\: IL:DONTCOPY
+  (IL:FILEMAP (NIL (1139 1174 (DIVIDE 1139 . 1174)) (1176 1277 (FACTORIAL 1176 . 1277)))))
+IL:STOP
